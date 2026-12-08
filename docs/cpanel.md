@@ -98,7 +98,13 @@ Backups: the whole database is `DATA_DIR/leadmanager.db` (plus `-wal`/`-shm` fil
 
 This works only if your plan has **Terminal** or **SSH access** and Apache allows proxying from `.htaccess`. Some shared hosts forbid long-running processes in their terms; check with yours.
 
-1. **Check the server.** In Terminal, run `ldd --version`. Node.js 22 needs glibc **2.28 or newer**; if it's lower (e.g. 2.17), stop here.
+1. **Check the server.** In Terminal, run `ldd --version`. Official Node.js 22 builds need glibc **2.28 or newer**. On glibc 2.17 (CentOS/CloudLinux 7), try the community build for older systems, which nvm can install:
+   ```bash
+   export NVM_NODEJS_ORG_MIRROR=https://unofficial-builds.nodejs.org/download/release
+   nvm_get_arch() { nvm_echo x64-glibc-217; }
+   nvm install 22
+   ```
+   Run this after installing nvm (step 2). Put the first two lines in `~/.bashrc` too. If `node -v` then shows a `GLIBC_2.xx not found` error, the server is too old; ask your host to move your account to a newer server, or use a VPS.
 2. **Install Node.js 22** in your account (no root needed):
    ```bash
    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
