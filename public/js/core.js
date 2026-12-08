@@ -194,19 +194,47 @@ export function copyButton(getText) {
 // ---- Live updates (SSE) ----
 const listeners = new Set();
 let source;
+const EVENT_TYPES = ['message', 'lead', 'activity', 'notification', 'appointment', 'typing', 'message_status', 'lead_deleted'];
+let pollTimer = null;
+function dispatchEvent(type, data) {
+  for (const fn of listeners) fn(type, data);
+}
+// Used when the live stream is unavailable (e.g. behind the cPanel PHP bridge).
+function startPolling() {
+  if (pollTimer) return;
+  let cursor = null;
+  const poll = async () => {
+    try {
+      const res = await fetch(`/api/events/poll${cursor === null ? '' : `?after=${cursor}`}`, { credentials: 'same-origin' });
+      if (res.ok) {
+        const body = await res.json();
+        if (cursor !== null) for (const evt of body.events) dispatchEvent(evt.type, evt.data);
+        cursor = body.cursor;
+      }
+    } catch { /* offline: retry next tick */ }
+    if (pollTimer) pollTimer = setTimeout(poll, 3000);
+  };
+  pollTimer = setTimeout(poll, 0);
+}
 export function connectEvents() {
-  if (source) return;
+  if (source || pollTimer) return;
   source = new EventSource('/api/events');
-  for (const type of ['message', 'lead', 'activity', 'notification', 'appointment', 'typing', 'message_status', 'lead_deleted']) {
-    source.addEventListener(type, (e) => {
-      const data = JSON.parse(e.data);
-      for (const fn of listeners) fn(type, data);
-    });
+  for (const type of EVENT_TYPES) {
+    source.addEventListener(type, (e) => dispatchEvent(type, JSON.parse(e.data)));
   }
+  source.addEventListener('error', () => {
+    // A closed stream (e.g. 204 from a proxy) won't reconnect by itself.
+    if (source && source.readyState === EventSource.CLOSED) {
+      source = null;
+      startPolling();
+    }
+  });
 }
 export function disconnectEvents() {
   source?.close();
   source = null;
+  clearTimeout(pollTimer);
+  pollTimer = null;
 }
 /** Subscribe for the lifetime of the current page; returns unsubscribe. */
 export function onEvent(fn) {

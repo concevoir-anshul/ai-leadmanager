@@ -46,3 +46,18 @@ export function subscribe(orgId, handler) {
   bus.on(ch, handler);
   return () => bus.off(ch, handler);
 }
+
+/**
+ * Polling alternative to the SSE stream, for hosts that can't keep a connection
+ * open (e.g. the cPanel PHP bridge). Without `after`, returns just the cursor.
+ */
+export function eventsSince(orgId, after) {
+  ensureRelay();
+  const db = getDb();
+  if (!Number.isFinite(after) || after < 0) {
+    return { cursor: db.prepare('SELECT COALESCE(MAX(id), 0) AS id FROM event_relay').get().id, events: [] };
+  }
+  const rows = db.prepare('SELECT id, payload FROM event_relay WHERE org_id = ? AND id > ? ORDER BY id LIMIT 200').all(orgId, after);
+  const cursor = rows.length ? rows.at(-1).id : Math.max(after, db.prepare('SELECT COALESCE(MAX(id), 0) AS id FROM event_relay').get().id);
+  return { cursor, events: rows.map((row) => JSON.parse(row.payload)) };
+}

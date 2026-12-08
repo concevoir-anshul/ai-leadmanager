@@ -96,7 +96,7 @@ Backups: the whole database is `DATA_DIR/leadmanager.db` (plus `-wal`/`-shm` fil
 
 # Without "Setup Node.js App" (manual setup over SSH)
 
-This works only if your plan has **Terminal** or **SSH access** and Apache allows proxying from `.htaccess`. Some shared hosts forbid long-running processes in their terms; check with yours.
+This works only if your plan has **Terminal** or **SSH access**. Some shared hosts forbid long-running processes in their terms; check with yours.
 
 1. **Check the server.** In Terminal, run `ldd --version`. Official Node.js 22 builds need glibc **2.28 or newer**. On glibc 2.17 (CentOS/CloudLinux 7), try the community build for older systems, which nvm can install:
    ```bash
@@ -139,6 +139,11 @@ This works only if your plan has **Terminal** or **SSH access** and Apache allow
    RewriteEngine On
    RewriteRule ^(.*)$ http://127.0.0.1:3747/$1 [P,L]
    ```
-   If the site then shows a 500 error, your host has disabled proxying, and this plan can't run the app. Use a VPS or a Node-capable host instead.
+   If the site then shows **403 Forbidden** or **500**, your host hasn't enabled Apache's proxy module. Use the PHP bridge in step 7 instead.
+7. **PHP bridge (when step 6 gives 403 or 500).** The repo includes a small PHP file that passes every request to the app, so it works on any host with PHP and curl. Copy both files into the document root, replacing the `.htaccess` from step 6:
+   ```bash
+   cp ~/leadpilot/deploy/cpanel-php-bridge/index.php ~/leadpilot/deploy/cpanel-php-bridge/.htaccess /home/USERNAME/public_html/
+   ```
+   If you chose a port other than 3747, change `$APP` at the top of `index.php`. Through the bridge, the dashboard checks for live updates every 3 seconds instead of keeping a connection open. If the page says "LeadPilot isn't running right now", the app has stopped; check `app.log`.
 
 Logs are in `~/leadpilot/app.log`. To restart after an update, run `kill $(cat ~/leadpilot/app.pid)` and the cron job starts it again within a minute.

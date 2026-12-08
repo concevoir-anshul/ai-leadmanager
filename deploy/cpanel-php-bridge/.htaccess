@@ -1,0 +1,7 @@
+# LeadPilot PHP bridge: send every request to index.php, which forwards it to the app.
+DirectoryIndex index.php
+RewriteEngine On
+# Keep SSL certificate checks (AutoSSL / Let's Encrypt) working.
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteCond %{REQUEST_URI} !^/index\.php$
+RewriteRule ^ index.php [L]

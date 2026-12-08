@@ -316,3 +316,15 @@ test('cron endpoint runs the scheduler only with the right key', async () => {
   assert.equal(ok.body.ok, true);
   assert.equal(typeof ok.body.followUps, 'number');
 });
+
+test('event polling returns new events for this org after the cursor', async () => {
+  const start = await api('GET', '/api/events/poll');
+  assert.equal(start.status, 200);
+  assert.deepEqual(start.body.events, []);
+  const c = await api('POST', '/api/public/leads', { key: org.public_key, name: 'Polly Poll', phone: '61400000099' });
+  const next = await api('GET', `/api/events/poll?after=${start.body.cursor}`);
+  assert.ok(next.body.cursor > start.body.cursor);
+  assert.ok(next.body.events.some((e) => e.data?.leadId === c.body.lead_id));
+  const none = await api('GET', `/api/events/poll?after=${next.body.cursor}`);
+  assert.deepEqual(none.body.events, []);
+});
