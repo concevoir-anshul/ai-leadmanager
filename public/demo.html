@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo landing page · LeadPilot widget</title>
+  <style>
+    body { margin: 0; font: 16px/1.6 Georgia, 'Times New Roman', serif; color: #2a2a2a; background: #faf7f2; }
+    header { padding: 80px 24px; text-align: center; background: linear-gradient(180deg, #e9e2d6, #faf7f2); }
+    h1 { font-size: 44px; margin: 0 0 12px; letter-spacing: -0.02em; }
+    p.lede { max-width: 560px; margin: 0 auto; color: #555; }
+    main { max-width: 760px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .tile { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.06); font-family: system-ui, sans-serif; font-size: 14px; }
+    .tile b { display: block; font-size: 22px; font-family: Georgia, serif; }
+    .note { text-align: center; color: #888; font-family: system-ui, sans-serif; font-size: 13px; margin: 32px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Find your next home on the coast</h1>
+    <p class="lede">Hand-picked properties, local experts and viewings 7 days a week. Tap the chat button and we'll reply on WhatsApp straight away.</p>
+  </header>
+  <main>
+    <div class="tile"><b>2 bed · $410k</b>Harbour View apartment</div>
+    <div class="tile"><b>3 bed · $585k</b>Family home, Maple St</div>
+    <div class="tile"><b>4 bed · $790k</b>Sea-front townhouse</div>
+  </main>
+  <p class="note">This is a demo page for the LeadPilot website widget (bottom-right).</p>
+  <script>
+    var key = new URLSearchParams(location.search).get('key');
+    if (key) {
+      var s = document.createElement('script');
+      s.src = '/widget.js';
+      s.setAttribute('data-key', key);
+      s.setAttribute('data-title', 'Chat with Sunrise Realty');
+      document.body.appendChild(s);
+    } else {
+      document.querySelector('.note').textContent = 'Open this page from Lead sources → Website to load your widget key.';
+    }
+  </script>
+</body>
+</html>
