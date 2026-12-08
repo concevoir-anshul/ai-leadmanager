@@ -96,6 +96,11 @@ The tests cover the full lead lifecycle (capture → greeting → qualification 
 
 ## Deploying
 
+The app needs a host that runs a normal, long-lived Node.js server with a writable disk. **Serverless platforms such as Vercel and Netlify won't work**: the database and scheduler need persistent storage and a running process.
+
+- **cPanel hosting** (with *Setup Node.js App* and Node.js 22.5+): see [docs/cpanel.md](docs/cpanel.md).
+- **Docker** (Render, Railway, Fly.io, any VPS):
+
 ```bash
 docker build -t leadpilot .
 ```
@@ -104,4 +109,4 @@ docker build -t leadpilot .
 docker run -p 3000:3000 -v leadpilot-data:/data -e ANTHROPIC_API_KEY=... -e PUBLIC_URL=https://leads.example.com leadpilot
 ```
 
-Put it behind HTTPS, which Meta webhooks require. The app runs as a single process: the scheduler is in-process, and SQLite lives in `DATA_DIR`. To scale beyond one instance, move the scheduler to its own worker and the database to Postgres.
+Put it behind HTTPS, which Meta webhooks require. On hosts that put idle apps to sleep, set `CRON_SECRET` and have a cron job call `/api/cron/tick?key=...` every minute so follow-ups and reminders go out on time. The app runs as a single process: the scheduler is in-process, and SQLite lives in `DATA_DIR`. To scale beyond one instance, move the scheduler to its own worker and the database to Postgres.

@@ -38,4 +38,7 @@ export const config = {
   aiLive: Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN) && process.env.AI_MODE !== 'rules',
   graphApiVersion: process.env.GRAPH_API_VERSION || 'v21.0',
   schedulerIntervalMs: Number(process.env.SCHEDULER_INTERVAL_MS || 30000),
+  // Secret for /api/cron/tick, so an external cron (cPanel, Render, etc.) can drive follow-ups
+  // and reminders on hosts that put idle app processes to sleep.
+  cronSecret: process.env.CRON_SECRET || '',
 };

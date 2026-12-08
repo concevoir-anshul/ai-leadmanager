@@ -13,6 +13,7 @@ import notificationRoutes from './routes/notifications.js';
 import webhookRoutes from './routes/webhooks.js';
 import publicRoutes from './routes/public.js';
 import simulatorRoutes from './routes/simulator.js';
+import cronRoutes from './routes/cron.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(here, '..', 'public');
@@ -33,6 +34,7 @@ export function createApp() {
   app.get('/healthz', (_req, res) => res.json({ ok: true }));
   app.use('/webhooks', webhookRoutes);
   app.use('/api/public', publicRoutes);
+  app.use('/api/cron', cronRoutes);
   app.use('/api/auth', authRoutes);
   app.use('/api/leads', requireAuth, leadRoutes);
   app.use('/api/appointments', requireAuth, appointmentRoutes);

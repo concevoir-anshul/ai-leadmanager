@@ -8,6 +8,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'leadpilot-'));
 process.env.DATA_DIR = tmp;
 process.env.DB_FILE = ':memory:';
 process.env.AI_MODE = 'rules';
+process.env.CRON_SECRET = 'cron-test-secret';
 
 const { openDb, q } = await import('../src/db.js');
 const { createApp } = await import('../src/app.js');
@@ -306,4 +307,12 @@ test('agents cannot change org settings', async () => {
   const adam = q.get("SELECT id FROM users WHERE email = 'adam@example.com'");
   assert.ok(mine.body.leads.every((l) => l.assigned_to === adam.id));
   cookie = saved;
+});
+
+test('cron endpoint runs the scheduler only with the right key', async () => {
+  assert.equal((await api('GET', '/api/cron/tick?key=wrong')).status, 401);
+  const ok = await api('POST', '/api/cron/tick', null, { 'X-Cron-Key': 'cron-test-secret' });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.ok, true);
+  assert.equal(typeof ok.body.followUps, 'number');
 });
