@@ -91,3 +91,48 @@ Pull the new code (**Git Version Control → Update from Remote**) or upload it 
 | Memory errors | Shared plans limit memory per account. LeadPilot needs about 100–150 MB; ask your host or upgrade the plan. |
 
 Backups: the whole database is `DATA_DIR/leadmanager.db` (plus `-wal`/`-shm` files while the app runs). Include `DATA_DIR` in your cPanel backups.
+
+---
+
+# Without "Setup Node.js App" (manual setup over SSH)
+
+This works only if your plan has **Terminal** or **SSH access** and Apache allows proxying from `.htaccess`. Some shared hosts forbid long-running processes in their terms; check with yours.
+
+1. **Check the server.** In Terminal, run `ldd --version`. Node.js 22 needs glibc **2.28 or newer**; if it's lower (e.g. 2.17), stop here.
+2. **Install Node.js 22** in your account (no root needed):
+   ```bash
+   curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+   source ~/.bashrc
+   nvm install 22
+   node -v
+   ```
+3. **Upload the code** to `/home/USERNAME/leadpilot` (outside `public_html`), then run:
+   ```bash
+   cd ~/leadpilot && npm install --omit=dev
+   ```
+4. **Create `~/leadpilot/.env`** with:
+   ```
+   PORT=3747
+   PUBLIC_URL=https://leads.yourdomain.com
+   DATA_DIR=/home/USERNAME/leadpilot-data
+   SESSION_SECRET=long-random-string
+   ANTHROPIC_API_KEY=
+   ```
+   Pick an unusual port, because other accounts on the server may already use 3000.
+5. **Start the app and keep it running.** Start it once by hand:
+   ```bash
+   bash ~/leadpilot/scripts/keepalive.sh
+   ```
+   Then add a cron job that runs every minute:
+   ```
+   /bin/bash /home/USERNAME/leadpilot/scripts/keepalive.sh
+   ```
+   The script restarts the app if it stops. The app sends follow-ups and reminders itself, so you don't need the `/api/cron/tick` job.
+6. **Forward the subdomain to the app.** In the subdomain's document root (e.g. `/home/USERNAME/leads.yourdomain.com`), create `.htaccess`:
+   ```
+   RewriteEngine On
+   RewriteRule ^(.*)$ http://127.0.0.1:3747/$1 [P,L]
+   ```
+   If the site then shows a 500 error, your host has disabled proxying, and this plan can't run the app. Use a VPS or a Node-capable host instead.
+
+Logs are in `~/leadpilot/app.log`. To restart after an update, run `kill $(cat ~/leadpilot/app.pid)` and the cron job starts it again within a minute.
